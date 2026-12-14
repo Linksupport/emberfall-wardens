@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Emberfall Wardens</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar" aria-label="Battle status">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">&#9670;</span>
+        <span class="brand-name">Emberfall Wardens</span>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat" title="Current round">
+          <span class="stat-label">Round</span>
+          <span class="stat-value" id="round-value">1</span>
+        </div>
+        <div class="stat" title="Whose turn it is">
+          <span class="stat-label">Phase</span>
+          <span class="stat-value phase" id="phase-value">Wardens</span>
+        </div>
+        <div class="stat shrine-stat" title="Protect the shrine; it falls at zero">
+          <span class="stat-label">Shrine</span>
+          <span class="shrine-bar" aria-hidden="true">
+            <span class="shrine-fill" id="shrine-fill"></span>
+          </span>
+          <span class="stat-value" id="shrine-value">24</span>
+        </div>
+        <div class="stat" title="Rounds survived / raiders remaining">
+          <span class="stat-label">Raiders</span>
+          <span class="stat-value" id="enemy-value">7</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="mute-button" type="button" aria-pressed="false" title="Toggle sound (M)">
+          <span class="btn-icon" id="mute-icon" aria-hidden="true">&#9834;</span>
+          <span class="btn-text" id="mute-text">Sound On</span>
+        </button>
+        <button class="btn btn-ghost" id="restart-button" type="button" title="Restart this battle (R)">
+          <span class="btn-icon" aria-hidden="true">&#8635;</span>
+          <span class="btn-text">Restart</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="board-wrap" aria-label="Battle grid">
+        <div class="board-frame">
+          <canvas id="board" width="1000" height="800" aria-label="Emberfall Wardens battlefield"></canvas>
+          <div class="overlay-layer" id="overlay" hidden>
+            <div class="overlay-card">
+              <p class="overlay-kicker" id="overlay-kicker">Battle Complete</p>
+              <h1 class="overlay-title" id="overlay-title">Victory</h1>
+              <p class="overlay-subtitle" id="overlay-subtitle">The shrine stands.</p>
+              <dl class="overlay-stats" id="overlay-stats"></dl>
+              <div class="overlay-actions">
+                <button class="btn btn-primary" id="overlay-next" type="button">Next Battle</button>
+                <button class="btn" id="overlay-retry" type="button">Fight Again</button>
+              </div>
+              <p class="overlay-hint">Press Enter to continue &middot; R to restart</p>
+            </div>
+          </div>
+          <div class="map-tabs" role="tablist" aria-label="Battlefield">
+            <button class="map-tab is-active" id="map-tab-0" type="button" role="tab" aria-selected="true">I. Shrine Valley</button>
+            <button class="map-tab" id="map-tab-1" type="button" role="tab" aria-selected="false">II. Ashen Ford</button>
+          </div>
+        </div>
+
+        <div class="turn-order" aria-label="Turn order">
+          <div class="turn-order-head">
+            <span>Turn Order</span>
+            <span class="turn-order-note" id="turn-order-note">Wardens act</span>
+          </div>
+          <ol class="turn-order-list" id="turn-order-list"></ol>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Unit details and log">
+        <section class="panel unit-panel">
+          <div class="unit-card" id="unit-card">
+            <div class="unit-portrait" id="unit-portrait" aria-hidden="true">
+              <canvas id="portrait-canvas" width="96" height="96"></canvas>
+            </div>
+            <div class="unit-identity">
+              <h2 class="unit-name" id="unit-name">No unit selected</h2>
+              <p class="unit-class" id="unit-class">Select a warden to command.</p>
+              <div class="unit-tags" id="unit-tags"></div>
+            </div>
+          </div>
+
+          <div class="unit-bars">
+            <div class="bar-row">
+              <span class="bar-label">HP</span>
+              <span class="bar bar-hp"><span class="bar-fill" id="unit-hp-fill"></span></span>
+              <span class="bar-value" id="unit-hp-value">&mdash;</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">Move</span>
+              <span class="bar bar-move"><span class="bar-fill" id="unit-move-fill"></span></span>
+              <span class="bar-value" id="unit-move-value">&mdash;</span>
+            </div>
+          </div>
+
+          <dl class="unit-stats">
+            <div class="unit-stat"><dt>Range</dt><dd id="unit-range">&mdash;</dd></div>
+            <div class="unit-stat"><dt>Damage</dt><dd id="unit-damage">&mdash;</dd></div>
+            <div class="unit-stat"><dt>Hit</dt><dd id="unit-hit">&mdash;</dd></div>
+            <div class="unit-stat"><dt>Armor</dt><dd id="unit-armor">&mdash;</dd></div>
+          </dl>
+
+          <div class="ability" id="ability-block">
+            <div class="ability-head">
+              <span class="ability-name" id="ability-name">Ability</span>
+              <span class="ability-cd" id="ability-cd">Ready</span>
+            </div>
+            <p class="ability-text" id="ability-text">Select a unit to see its ability.</p>
+            <div class="ability-pips" id="ability-pips" aria-hidden="true"></div>
+          </div>
+
+          <div class="preview" id="preview-block" hidden>
+            <h3 class="preview-title">Attack Preview</h3>
+            <div class="preview-grid">
+              <div class="preview-item"><span class="preview-label">Target</span><span class="preview-value" id="preview-target">&mdash;</span></div>
+              <div class="preview-item"><span class="preview-label">Hit</span><span class="preview-value accent" id="preview-hit">&mdash;</span></div>
+              <div class="preview-item"><span class="preview-label">Damage</span><span class="preview-value danger" id="preview-damage">&mdash;</span></div>
+              <div class="preview-item"><span class="preview-label">Counter</span><span class="preview-value" id="preview-counter">&mdash;</span></div>
+            </div>
+            <p class="preview-note" id="preview-note"></p>
+          </div>
+
+          <div class="unit-actions">
+            <button class="btn btn-primary" id="end-turn-button" type="button" title="End the warden phase (E)">
+              End Turn
+            </button>
+            <button class="btn btn-ghost" id="wait-button" type="button" title="Hold this unit's action (W)">
+              Wait
+            </button>
+          </div>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="log-head">
+            <h3>Combat Log</h3>
+            <span class="log-count" id="log-count">0</span>
+          </div>
+          <ol class="log-list" id="log-list"></ol>
+        </section>
+
+        <p class="help-line" id="help-line">
+          <kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&rarr;</kbd><kbd>&darr;</kbd> move &middot;
+          <kbd>Enter</kbd> select/confirm &middot; <kbd>Esc</kbd> cancel &middot;
+          <kbd>Tab</kbd> cycle &middot; <kbd>E</kbd> end turn &middot; <kbd>M</kbd> mute
+        </p>
+      </aside>
+    </main>
+
+    <div class="announcer" id="announcer" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
